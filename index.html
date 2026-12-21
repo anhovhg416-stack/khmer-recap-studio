@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Khmer Recap Studio — Full Web + Admin Panel</title>
+  <style>
+    :root {
+      --bg: #0b0e16;
+      --tray: #131926;
+      --tray-2: #1b2336;
+      --text: #f3f6ff;
+      --muted: #9fb0d3;
+      --accent: #5ce1e6;
+      --accent-2: #ff5da2;
+      --gold: #fbbf24;
+      --ok: #34d399;
+      --danger: #f87171;
+      --border: rgba(255,255,255,0.12);
+    }
+    [data-theme="light"] {
+      --bg: #f4f7fb;
+      --tray: #ffffff;
+      --tray-2: #eef2f7;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #db2777;
+      --border: rgba(15,23,42,0.14);
+    }
+    [data-theme="pink"] {
+      --bg: #2a1322;
+      --tray: rgba(255, 232, 243, 0.96);
+      --tray-2: #ffeef6;
+      --text: #3a1228;
+      --muted: #8b4b6d;
+      --accent: #ff4d94;
+      --accent-2: #ff85b8;
+      --border: rgba(255, 77, 148, 0.28);
+    }
+    [data-theme="neon"] {
+      --bg: #071318;
+      --tray: #0e2029;
+      --tray-2: #152d39;
+      --text: #e8fcff;
+      --muted: #84b8c4;
+      --accent: #00f5d4;
+      --accent-2: #7c5cff;
+      --border: rgba(0, 245, 212, 0.28);
+    }
+    * { box-sizing: border-box; transition: background-color .3s ease, color .3s ease, border-color .3s ease; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Noto Sans Khmer", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .snow { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 0; }
+    [data-theme="pink"] .snow { display: block; }
+    .flake { position: absolute; top: -12px; color: #ffd6e8; opacity: .85; animation: fall linear infinite; }
+    @keyframes fall { to { transform: translateY(105vh) translateX(24px); } }
+
+    .wrap { position: relative; z-index: 1; max-width: 1060px; margin: 0 auto; display: grid; gap: 14px; }
+    .top, .tray {
+      background: var(--tray);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+    .top { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
+    .trays { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .tray { display: grid; gap: 10px; align-content: start; }
+    .tray h3 { margin: 0; font-size: 14px; color: var(--accent); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+    input, select, textarea {
+      width: 100%;
+      background: var(--tray-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 13px;
+    }
+    textarea { min-height: 105px; font-family: ui-monospace, monospace; }
+    .btn {
+      border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: 13px;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #091018;
+    }
+    .btn.gold { background: linear-gradient(90deg, #fbbf24, #f59e0b); color: #111827; }
+    .btn.danger { background: rgba(248,113,113,0.18); color: var(--danger); border: 1px solid rgba(248,113,113,0.4); }
+    .btn.ghost { background: var(--tray-2); color: var(--text); border: 1px solid var(--border); }
+    .chip.active { outline: 2px solid var(--accent); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge {
+      font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--tray-2); color: var(--muted);
+    }
+    .badge.pro { background: rgba(251,191,36,0.18); color: var(--gold); border-color: rgba(251,191,36,0.45); }
+    .badge.active-pro { background: rgba(52,211,153,0.18); color: var(--ok); border-color: rgba(52,211,153,0.45); }
+    .cmd {
+      background: var(--tray-2); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; font-family: ui-monospace, monospace; font-size: 12px; white-space: pre-wrap; word-break: break-all;
+    }
+    video, audio { width: 100%; border-radius: 12px; background: #000; }
+    video { max-height: 260px; display: none; }
+    audio { display: none; }
+    .editor-box, .pro-box, .admin-panel { display: none; gap: 12px; padding-top: 8px; border-top: 1px dashed var(--border); }
+    .editor-box.open, .pro-box.open, .admin-panel.open { display: grid; }
+    .locked { opacity: 0.65; }
+    .msg { font-size: 12px; color: var(--accent); min-height: 18px; }
+    .sub-grid, .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .clone-box {
+      background: var(--tray-2); border: 1px dashed var(--border); border-radius: 14px;
+      padding: 12px; display: grid; gap: 8px;
+    }
+    .deploy-list {
+      margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); line-height: 1.7; display: grid; gap: 4px;
+    }
+    .key-item {
+      background: var(--tray-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.68); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 520px; background: var(--tray); border: 1px solid var(--border);
+      border-radius: 20px; padding: 18px; display: grid; gap: 12px;
+    }
+    .pay-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .qr-box {
+      background: var(--tray-2); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; text-align: center; font-size: 12px; display: grid; gap: 6px;
+    }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body data-theme="dark">
+  <div class="snow" id="snow"></div>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <strong id="brandTitle">Khmer Recap Studio — Free &amp; Premium</strong>
+        <div style="font-size:12px;color:var(--muted)">ពិសិដ្ឋ/ស្រីមុំ · Voice Clone · Edit · Export · Admin Panel</div>
+      </div>
+      <div class="row">
+        <span class="badge" id="planBadge">FREE PLAN</span>
+        <button class="btn gold" id="btnOpenPay">ដោះសោ Premium</button>
+        <button class="btn ghost" id="btnToggleAdmin">Admin Panel</button>
+        <button class="btn ghost chip active" data-theme-btn="dark">Dark</button>
+        <button class="btn ghost chip" data-theme-btn="light">Light</button>
+        <button class="btn ghost chip" data-theme-btn="pink">Pink Snow</button>
+        <button class="btn ghost chip" data-theme-btn="neon">Neon</button>
+        <a class="btn ghost" id="supportLink" href="https://t.me/razachio" target="_blank" rel="noopener">@razachio</a>
+      </div>
+    </div>
+
+    <!-- ADMIN PANEL (គ្រប់គ្រងពេញសិទ្ធិ) -->
+    <div class="tray admin-panel" id="adminPanel">
+      <h3>
+        <span>Admin Panel · គ្រប់គ្រងពេញសិទ្ធិ</span>
+        <span class="badge active-pro" id="adminStateBadge">UNLOCKED</span>
+      </h3>
+      <div class="admin-grid">
+        <div class="clone-box">
+          <strong style="font-size:12px;color:var(--gold)">Master Access &amp; Brand</strong>
+          <label>Studio Title<input id="adminBrand" value="Khmer Recap Studio — Free &amp; Premium" /></label>
+          <label>Support URL<input id="adminSupport" value="https://t.me/razachio" /></label>
+          <label>Pro Price Label<input id="adminPrice" value="$5 / ខែ (ឬ 20,000៛)" /></label>
+          <div class="row">
+            <button class="btn gold" id="btnAdminMasterPro">បើក/បិទ Master Pro</button>
+            <button class="btn ghost" id="btnSaveBrand">រក្សាទុក Brand</button>
+          </div>
+        </div>
+
+        <div class="clone-box">
+          <strong style="font-size:12px;color:var(--accent)">License Key Generator</strong>
+          <label>Buyer / Note<input id="licNote" placeholder="ឧ. ភ្ញៀវ Bakong #01" /></label>
+          <label>Days Valid<input id="licDays" type="number" value="30" /></label>
+          <div class="row">
+            <button class="btn" id="btnGenLicense">បង្កើត PRO-DR Key</button>
+            <button class="btn ghost" id="btnExportLicenses">Export Keys (.json)</button>
+          </div>
+          <div id="licenseList" style="display:grid;gap:6px;max-height:180px;overflow:auto;"></div>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="btnBackupAll">Export Full Backup (.json)</button>
+        <button class="btn danger" id="btnLockAdmin">ចាក់សោ Admin</button>
+      </div>
+    </div>
+
+    <div class="trays">
+      <!-- TRAY 1: UPLOAD & VOICE -->
+      <div class="tray">
+        <h3>Tray 1 · Upload &amp; Voice</h3>
+        <label>Choose File / Upload Video<input id="filePick" type="file" accept="video/*" /></label>
+        <video id="vidPreview" controls playsinline></video>
+        <label>ឈ្មោះ File ក្នុង Drive<input id="inp" value="-5602301961769853005.mp4" /></label>
+        <label>File លទ្ធផល<input id="out" value="out_kh.mp4" /></label>
+        <label>
+          ជ្រើសតួសំឡេងខ្មែរ
+          <select id="voice">
+            <option value="km-KH-PisethNeural" selected>ពិសិដ្ឋ — Piseth (ប្រុស)</option>
+            <option value="km-KH-SreymomNeural">ស្រីមុំ — Sreymom (ស្រី)</option>
+            <option value="voice-clone">Voice Clone (Premium)</option>
+          </select>
+        </label>
+        <div class="row">
+          <label style="flex:1">Edge-TTS Rate<input id="voiceRate" value="+5%" /></label>
+          <label style="flex:1">
+            Speed (<span id="rateLabel">1.00x</span>)
+            <input id="speechRate" type="range" min="0.6" max="1.6" step="0.05" value="1.0" />
+          </label>
+        </div>
+        <div class="row">
+          <button class="btn ghost" data-speed="0.75" data-edge="-20%">យឺត 0.75x</button>
+          <button class="btn ghost" data-speed="1.0" data-edge="+0%">ធម្មតា 1.0x</button>
+          <button class="btn ghost" data-speed="1.25" data-edge="+20%">លឿន 1.25x</button>
+          <button class="btn ghost" data-speed="1.45" data-edge="+35%">លឿនខ្លាំង</button>
+        </div>
+      </div>
+
+      <!-- TRAY 2: GLOSSARY, CLONE & PREMIUM EDIT -->
+      <div class="tray">
+        <h3>Tray 2 · Glossary &amp; Edit <span class="badge pro">PRO SUITE</span></h3>
+        <textarea id="gloss">{"林动":"លីនដុង","绫清竹":"លីងឈីងជូ","应欢欢":"អ៊ីងហួនហួន","萧炎":"សៀវយាន","青檀":"ឈីងតាន់"}</textarea>
+
+        <div class="clone-box" id="cloneCard">
+          <div class="row" style="justify-content:space-between">
+            <strong style="font-size:12px;color:var(--accent)">Voice Clone Studio</strong>
+            <span class="badge pro">PREMIUM</span>
+          </div>
+          <label>Upload សំឡេងគំរូ<input id="cloneFile" type="file" accept="audio/*" /></label>
+          <div class="row">
+            <button class="btn ghost" id="btnRecClone">ថតសំឡេង</button>
+            <button class="btn ghost" id="btnStopClone" disabled>បញ្ឈប់</button>
+            <input id="cloneName" value="my_kh_clone.wav" style="flex:1;min-width:130px" />
+          </div>
+          <audio id="cloneAudio" controls></audio>
+          <label>
+            Clone Preset
+            <select id="clonePreset">
+              <option value="balanced" selected>Balanced</option>
+              <option value="story">Storyteller</option>
+              <option value="fast_recap">Fast Recap</option>
+            </select>
+          </label>
+        </div>
+
+        <label>Gemini API Key (ស្រេចចិត្ត)<input id="geminiKey" type="password" placeholder="AIza..." /></label>
+        <div class="row">
+          <button class="btn ghost" id="btnTranslate">Translate → KH</button>
+          <button class="btn ghost" id="toggleEdit">Edit Video</button>
+        </div>
+
+        <div class="editor-box" id="editBox">
+          <div class="row">
+            <label style="flex:1">Clip Start (s)<input id="clipStart" type="number" value="0" /></label>
+            <label style="flex:1">Clip End (s)<input id="clipEnd" type="number" value="15" /></label>
+          </div>
+          <div class="row">
+            <label style="flex:1">Tempo<input id="tempo" type="number" step="0.05" value="1.0" /></label>
+            <label style="flex:1">
+              Photo Grade
+              <select id="photoGrade">
+                <option value="on" selected>ON</option>
+                <option value="off">OFF</option>
+              </select>
+            </label>
+          </div>
+          <label>
+            Burn Subtitles
+            <select id="burnSubs">
+              <option value="on" selected>ON</option>
+              <option value="off">OFF</option>
+            </select>
+          </label>
+
+          <div class="pro-box open" id="proEditBox">
+            <div class="row" style="justify-content:space-between">
+              <strong style="font-size:12px;color:var(--gold)">Premium Cut Controls</strong>
+              <span class="badge pro">PRO</span>
+            </div>
+            <div class="row">
+              <label style="flex:1">
+                Resolution
+                <select id="proRes">
+                  <option value="1080p">1080p (Free)</option>
+                  <option value="4k">4K UHD (Pro)</option>
+                </select>
+              </label>
+              <label style="flex:1">
+                FPS
+                <select id="proFps">
+                  <option value="30">30 FPS</option>
+                  <option value="60">60 FPS (Pro)</option>
+                </select>
+              </label>
+            </div>
+            <label>
+              Cinematic LUT / Grade
+              <select id="proLut">
+                <option value="none">Standard</option>
+                <option value="donghua_glow">Donghua Glow (Pro)</option>
+                <option value="noir_recap">Recap Contrast (Pro)</option>
+              </select>
+            </label>
+            <label>
+              Auto Audio Ducking
+              <select id="proDuck">
+                <option value="off">OFF</option>
+                <option value="smart">Smart Voice Duck (Pro)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRAY 3: ACTIONS & EXPORTS -->
+      <div class="tray">
+        <h3>Tray 3 · Actions &amp; Exports</h3>
+        <button class="btn" id="btnExportVideo">Export Video (ចូល Player)</button>
+        <a class="btn ghost" id="dlExportVideo" download="exported_clip.webm" style="display:none;">Download Exported Video</a>
+        <video id="vidExported" controls playsinline></video>
+        <button class="btn ghost" id="copyFix">Copy Fix av&lt;14 + Run</button>
+        <button class="btn ghost" id="copyEdit">Copy Edit Command</button>
+        <button class="btn ghost" id="dlSourceSrt">Download Caption (.srt)</button>
+        <button class="btn ghost" id="dlKhSrt">Download Subtitle KH (.srt)</button>
+        <button class="btn ghost" id="dlSpo">Download SPO (.json)</button>
+        <div class="row">
+          <button class="btn ghost" id="speakPiseth">សាក ពិសិដ្ឋ</button>
+          <button class="btn ghost" id="speakSreymom">សាក ស្រីមុំ</button>
+          <button class="btn ghost" id="speakClone">សាក Clone</button>
+          <button class="btn ghost" id="stopSpeak">បញ្ឈប់</button>
+        </div>
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+
+    <!-- CAPTION / TRANSLATE / SUBTITLE -->
+    <div class="tray">
+      <h3>Caption (ដើម) · Translate · Subtitle (ខ្មែរ)</h3>
+      <div class="sub-grid">
+        <label>
+          Source Caption (ZH / EN)
+          <textarea id="srcCaption">1
+00:00:01,000 --> 00:00:04,500
+林动和绫清竹开始修炼新的功法。
+
+2
+00:00:05,000 --> 00:00:08,500
+应欢欢在旁边守护着他们。</textarea>
+        </label>
+        <label>
+          Khmer Subtitle (SRT)
+          <textarea id="khSubtitle">1
+00:00:01,000 --> 00:00:04,500
+លីនដុង និង លីងឈីងជូ ចាប់ផ្តើមហ្វឹកហាត់ក្បាច់គុនថ្មី។
+
+2
+00:00:05,000 --> 00:00:08,500
+អ៊ីងហួនហួន នៅចាំការពារពួកគេពីចម្ងាយ។</textarea>
+        </label>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="btnGlossaryOnly">Apply Glossary</button>
+        <button class="btn ghost" id="btnAddCue">ថែម 1 បន្ទាត់ SRT</button>
+        <button class="btn ghost" id="btnSyncFromSrc">Sync Timecode</button>
+      </div>
+      <h3>Command Preview</h3>
+      <div class="cmd" id="cmd"></div>
+    </div>
+
+    <!-- DEPLOY & HOSTING GUIDE -->
+    <div class="tray" id="deployCard">
+      <h3>Hosting &amp; Deploy Guide (Cloudflare Pages · GitHub Pages · Render)</h3>
+      <ul class="deploy-list">
+        <li><strong>GitHub Pages:</strong> បង្ហោះ <code>index.html</code> នៅ root branch <code>main</code> រួចបើក Pages ដើម្បីបាន link <code>*.github.io</code>។</li>
+        <li><strong>Cloudflare Pages:</strong> Direct Upload ឬ Git រួចភ្ជាប់ Custom domains (SSL ស្វ័យប្រវត្តិ)។</li>
+        <li><strong>Render Static Site:</strong> Publish directory <code>.</code> សម្រាប់ link <code>*.onrender.com</code>។</li>
+        <li><strong>Security Note:</strong> Admin Key / License check ក្នុង static site គ្រាន់តែជួយគ្រប់គ្រង workflow — បើលក់ជាសាធារណៈ គួរភ្ជាប់ Worker/API verify។</li>
+      </ul>
+      <div class="row">
+        <button class="btn ghost" id="btnCopyDeploy">Copy Deploy Checklist</button>
+        <button class="btn ghost" id="btnDlDeploy">Download deploy_manifest.json</button>
+      </div>
+    </div>
+
+    <!-- ABOUT -->
+    <div class="tray">
+      <h3>អំពីអ្នកបង្កើត (About)</h3>
+      <p style="margin:0;font-size:13px;color:var(--muted);line-height:1.65;">
+        បង្កើតដោយ <strong>ដុស (DR SMM)</strong> — វេបសាយសម្រាប់កាត់វីដេអូ Recap, ពិសិដ្ឋ/ស្រីមុំ, Voice Clone, និង Premium Plan។
+        ទំនាក់ទំនងបង់លុយ / Support៖ <a id="aboutSupport" href="https://t.me/razachio" target="_blank" rel="noopener">@razachio</a>។
+      </p>
+    </div>
+  </div>
+
+  <!-- PAYMENT / LICENSE MODAL -->
+  <div class="modal-backdrop" id="payModal">
+    <div class="modal">
+      <div class="row" style="justify-content:space-between">
+        <strong style="font-size:16px;color:var(--gold)">ដោះសោ Khmer Recap Studio PRO</strong>
+        <button class="btn ghost" id="btnClosePay">បិទ</button>
+      </div>
+      <div class="pay-tabs">
+        <button class="btn ghost chip active" data-pay="khqr">Bakong KHQR</button>
+        <button class="btn ghost chip" data-pay="aba">ABA PayWay</button>
+        <button class="btn ghost chip" data-pay="acleda">ACLEDA Pay</button>
+      </div>
+      <div class="qr-box" id="payInfo">
+        <strong id="payPriceText">Bakong KHQR — $5 / ខែ (ឬ 20,000៛)</strong>
+        <div>ផ្ញើវិក្កយបត្រទៅ <a href="https://t.me/razachio" target="_blank" rel="noopener">@razachio</a> ដើម្បីទទួល License Code</div>
+      </div>
+      <label>
+        Backend Verify URL (ស្រេចចិត្ត)
+        <input id="verifyUrl" placeholder="https://your-worker.workers.dev/verify-license" />
+      </label>
+      <label>
+        បញ្ចូល License Code (ឧ. <code>PRO-DR-2026</code>)
+        <input id="licenseInput" placeholder="PRO-DR-..." />
+      </label>
+      <div class="row">
+        <button class="btn gold" id="btnActivatePro" style="flex:1">Activate Premium</button>
+        <button class="btn ghost" id="btnClearPro">Logout Pro</button>
+      </div>
+      <div class="msg" id="payMsg"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN AUTH MODAL -->
+  <div class="modal-backdrop" id="adminAuthModal">
+    <div class="modal">
+      <div class="row" style="justify-content:space-between">
+        <strong style="font-size:16px;color:var(--accent)">ចូល Admin Panel</strong>
+        <button class="btn ghost" id="btnCloseAdminAuth">បិទ</button>
+      </div>
+      <label>
+        Admin PIN / Passcode (លំនាំដើម: <code>DRSMM2026</code>)
+        <input id="adminPassInput" type="password" placeholder="បញ្ចូល Admin Passcode..." />
+      </label>
+      <div class="row">
+        <button class="btn" id="btnConfirmAdmin" style="flex:1">Unlock Admin</button>
+      </div>
+      <div class="msg" id="adminAuthMsg"></div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const STORAGE_KEY = "khmer_recap_pro_license_v1";
+    const ADMIN_KEYS_STORAGE = "khmer_recap_admin_keys_v1";
+    const ADMIN_PASS_HASH = "DRSMM2026";
+    let isPro = false;
+    let isAdminUnlocked = false;
+    let editMode = false;
+    let mediaRecorder = null;
+    let cloneChunks = [];
+    let cloneDataUrl = "";
+    let issuedKeys = JSON.parse(localStorage.getItem(ADMIN_KEYS_STORAGE) || "[]");
+
+    const snow = $("snow");
+    for (let i = 0; i < 24; i++) {
+      const s = document.createElement("div");
+      s.className = "flake";
+      s.textContent = "❄";
+      s.style.left = (Math.random() * 100) + "%";
+      s.style.animationDuration = (5 + Math.random() * 6) + "s";
+      s.style.animationDelay = (-Math.random() * 6) + "s";
+      snow.appendChild(s);
+    }
+
+    document.querySelectorAll("[data-theme-btn]").forEach((b) => {
+      b.onclick = () => {
+        document.body.dataset.theme = b.dataset.themeBtn;
+        document.querySelectorAll("[data-theme-btn]").forEach((c) => c.classList.toggle("active", c === b));
+      };
+    });
+
+    function syncProUI() {
+      const badge = $("planBadge");
+      badge.textContent = isPro ? "PREMIUM ACTIVE" : "FREE PLAN";
+      badge.className = isPro ? "badge active-pro" : "badge";
+      $("cloneCard").classList.toggle("locked", !isPro);
+      if (!isPro) {
+        $("proRes").value = "1080p";
+        $("proFps").value = "30";
+        $("proLut").value = "none";
+        $("proDuck").value = "off";
+        if ($("voice").value === "voice-clone") $("voice").value = "km-KH-PisethNeural";
+      }
+      draw();
+    }
+
+    function requirePro(featureName) {
+      if (isPro) return true;
+      $("msg").textContent = `មុខងារ "${featureName}" សម្រាប់តែ Premium — ចុច "ដោះសោ Premium"!`;
+      $("payModal").classList.add("open");
+      return false;
+    }
+
+    // Admin Panel controls
+    $("btnToggleAdmin").onclick = () => {
+      if (isAdminUnlocked) {
+        $("adminPanel").classList.toggle("open");
+      } else {
+        $("adminAuthMsg").textContent = "";
+        $("adminAuthModal").classList.add("open");
+      }
+    };
+    $("btnCloseAdminAuth").onclick = () => $("adminAuthModal").classList.remove("open");
+    $("btnConfirmAdmin").onclick = () => {
+      const pass = ($("adminPassInput").value || "").trim();
+      if (pass === ADMIN_PASS_HASH) {
+        isAdminUnlocked = true;
+        $("adminAuthModal").classList.remove("open");
+        $("adminPanel").classList.add("open");
+        renderLicenses();
+        $("msg").textContent = "បានបើក Admin Panel ពេញសិទ្ធិ!";
+      } else {
+        $("adminAuthMsg").textContent = "Passcode មិនត្រឹមត្រូវ។";
+      }
+    };
+    $("btnLockAdmin").onclick = () => {
+      isAdminUnlocked = false;
+      $("adminPanel").classList.remove("open");
+      $("msg").textContent = "បានចាក់សោ Admin Panel។";
+    };
+    $("btnAdminMasterPro").onclick = () => {
+      isPro = !isPro;
+      syncProUI();
+      $("msg").textContent = isPro ? "Admin បានបើក Master Pro ពេញសិទ្ធិ!" : "Admin បានបិទ Master Pro។";
+    };
+    $("btnSaveBrand").onclick = () => {
+      const title = ($("adminBrand").value || "Khmer Recap Studio").trim();
+      const sup = ($("adminSupport").value || "https://t.me/razachio").trim();
+      const price = ($("adminPrice").value || "$5 / ខែ").trim();
+      $("brandTitle").textContent = title;
+      $("supportLink").href = sup;
+      $("aboutSupport").href = sup;
+      $("payPriceText").textContent = `Bakong KHQR — ${price}`;
+      $("msg").textContent = "បានរក្សាទុក Brand & Support។";
+    };
+
+    function renderLicenses() {
+      const box = $("licenseList");
+      if (!issuedKeys.length) {
+        box.innerHTML = '<div style="font-size:12px;color:var(--muted)">មិនទាន់មាន License Key ទេ។</div>';
+        return;
+      }
+      box.innerHTML = issuedKeys.map((item, idx) => `
+        <div class="key-item">
+          <div>
+            <strong>${item.key}</strong>
+            <div style="color:var(--muted)">${item.note || "PRO"} · Exp: ${item.expires}</div>
+          </div>
+          <div class="row">
+            <button class="btn ghost" onclick="useAdminKey('${item.key}')">Use</button>
+            <button class="btn danger" onclick="revokeAdminKey(${idx})">Revoke</button>
+          </div>
+        </div>
+      `).join("");
+    }
+    window.useAdminKey = (key) => {
+      $("licenseInput").value = key;
+      isPro = true;
+      localStorage.setItem(STORAGE_KEY, key);
+      syncProUI();
+      $("msg").textContent = "Applied key: " + key;
+    };
+    window.revokeAdminKey = (idx) => {
+      const removed = issuedKeys[idx];
+      issuedKeys.splice(idx, 1);
+      localStorage.setItem(ADMIN_KEYS_STORAGE, JSON.stringify(issuedKeys));
+      if (removed && localStorage.getItem(STORAGE_KEY) === removed.key) {
+        localStorage.removeItem(STORAGE_KEY);
+        isPro = false;
+        syncProUI();
+      }
+      renderLicenses();
+    };
+    $("btnGenLicense").onclick = () => {
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      const key = `PRO-DR-${rand}`;
+      const days = Math.max(1, Number($("licDays").value || 30));
+      const exp = new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+      issuedKeys.unshift({ key, note: ($("licNote").value || "Client").trim(), expires: exp });
+      localStorage.setItem(ADMIN_KEYS_STORAGE, JSON.stringify(issuedKeys));
+      renderLicenses();
+      $("msg").textContent = "បង្កើត Key: " + key;
+    };
+    $("btnExportLicenses").onclick = () => saveFile("licenses.json", JSON.stringify(issuedKeys, null, 2), "application/json;charset=utf-8");
+
+    // Payment modal
+    $("btnOpenPay").onclick = () => $("payModal").classList.add("open");
+    $("btnClosePay").onclick = () => $("payModal").classList.remove("open");
+    document.querySelectorAll("[data-pay]").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll("[data-pay]").forEach((b) => b.classList.toggle("active", b === btn));
+        const price = ($("adminPrice").value || "$5 / ខែ").trim();
+        const map = {
+          khqr: `<strong>Bakong KHQR — ${price}</strong><div>ស្កេន KHQR រួចផ្ញើ screenshot ទៅ @razachio</div>`,
+          aba: `<strong>ABA PayWay — ${price}</strong><div>បង់តាម ABA រួចបញ្ចូល Reference Code ក្នុង API verify</div>`,
+          acleda: `<strong>ACLEDA Toanchet Pay — ${price}</strong><div>បង់តាម ACLEDA រួចទទួល License Code ពី @razachio</div>`
+        };
+        $("payInfo").innerHTML = map[btn.dataset.pay];
+      };
+    });
+
+    $("btnActivatePro").onclick = async () => {
+      const code = ($("licenseInput").value || "").trim().toUpperCase();
+      const api = ($("verifyUrl").value || "").trim();
+      if (!code) { $("payMsg").textContent = "សូមបញ្ចូល License Code។"; return; }
+      if (api) {
+        $("payMsg").textContent = "កំពុងផ្ទៀងផ្ទាត់ជាមួយ server...";
+        try {
+          const r = await fetch(api, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ license_key: code })
+          });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok || !j.valid) { $("payMsg").textContent = "License Code មិនត្រឹមត្រូវ។"; return; }
+          isPro = true; localStorage.setItem(STORAGE_KEY, code); syncProUI();
+          $("payMsg").textContent = "ដោះសោ Premium ជោគជ័យ!";
+          return;
+        } catch (e) { $("payMsg").textContent = "ភ្ជាប់ server មិនបាន: " + e.message; return; }
+      }
+      const inRegistry = issuedKeys.some((x) => x.key === code);
+      if (inRegistry || code.startsWith("PRO-DR-")) {
+        isPro = true; localStorage.setItem(STORAGE_KEY, code); syncProUI();
+        $("payMsg").textContent = "ដោះសោ Premium រួចរាល់!";
+      } else {
+        $("payMsg").textContent = "សូមប្រើ code PRO-DR-... ឬបង្កើតក្នុង Admin Panel។";
+      }
+    };
+    $("btnClearPro").onclick = () => { isPro = false; localStorage.removeItem(STORAGE_KEY); syncProUI(); $("payMsg").textContent = "ត្រឡប់ទៅ FREE PLAN។"; };
+
+    $("filePick").onchange = (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      $("inp").value = f.name;
+      const v = $("vidPreview");
+      v.src = URL.createObjectURL(f);
+      v.style.display = "block";
+      $("msg").textContent = "បានជ្រើស: " + f.name;
+      draw();
+    };
+
+    $("voice").onchange = () => { if ($("voice").value === "voice-clone" && !requirePro("Voice Clone")) return; draw(); };
+    $("cloneFile").onchange = (e) => {
+      if (!requirePro("Upload Voice Clone")) { e.target.value = ""; return; }
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      $("cloneName").value = f.name;
+      const a = $("cloneAudio"); a.src = URL.createObjectURL(f); a.style.display = "block";
+      const reader = new FileReader();
+      reader.onload = () => { cloneDataUrl = String(reader.result || "").slice(0, 120) + "..."; };
+      reader.readAsDataURL(f);
+      draw();
+    };
+
+    $("btnRecClone").onclick = async () => {
+      if (!requirePro("ថតសំឡេង Voice Clone")) return;
+      if (!navigator.mediaDevices?.getUserMedia) { $("msg").textContent = "Browser មិនគាំទ្រថតសំឡេងទេ។"; return; }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      cloneChunks = [];
+      mediaRecorder = new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = (e) => e.data.size && cloneChunks.push(e.data);
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(cloneChunks, { type: "audio/webm" });
+        const a = $("cloneAudio"); a.src = URL.createObjectURL(blob); a.style.display = "block";
+        stream.getTracks().forEach((t) => t.stop());
+      };
+      mediaRecorder.start(); $("btnRecClone").disabled = true; $("btnStopClone").disabled = false;
+    };
+    $("btnStopClone").onclick = () => { if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop(); $("btnRecClone").disabled = false; $("btnStopClone").disabled = true; };
+
+    ["proRes", "proFps", "proLut", "proDuck"].forEach((id) => { $(id).onchange = () => { if (!requirePro("Premium Cut Controls")) return; draw(); }; });
+    document.querySelectorAll("[data-speed]").forEach((btn) => {
+      btn.onclick = () => { $("speechRate").value = btn.dataset.speed; $("voiceRate").value = btn.dataset.edge; $("rateLabel").textContent = Number(btn.dataset.speed).toFixed(2) + "x"; draw(); };
+    });
+    $("speechRate").oninput = () => {
+      const val = Number($("speechRate").value || 1).toFixed(2);
+      $("rateLabel").textContent = val + "x";
+      const pct = Math.round((Number(val) - 1) * 100);
+      $("voiceRate").value = (pct >= 0 ? "+" : "") + pct + "%";
+      draw();
+    };
+    $("toggleEdit").onclick = () => { editMode = !editMode; $("editBox").classList.toggle("open", editMode); draw(); };
+
+    const safe = (n) => { const t = (n || "").trim() || "ep01.mp4"; return t.startsWith("-") ? "./" + t : t; };
+    const getGlossary = () => { try { return JSON.parse($("gloss").value || "{}"); } catch { return {}; } };
+    const applyGlossaryText = (text, g) => {
+      let out = text;
+      for (const [k, v] of Object.entries(g).sort((a, b) => b[0].length - a[0].length)) out = out.split(k).join(v);
+      return out;
+    };
+
+    function buildCmd(forceEdit = false) {
+      const inp = safe($("inp").value);
+      const out = ($("out").value || "out_kh.mp4").trim();
+      const voice = $("voice").value;
+      const rate = ($("voiceRate").value || "+5%").trim();
+      const tempo = $("tempo").value || "1.0";
+      const gradeFlag = $("photoGrade").value === "on" ? "--photo-grade" : "--no-photo-grade";
+      const burnFlag = $("burnSubs").value === "on" ? "" : " --no-burn-subs";
+      const proFlags = isPro ? ` --res ${$("proRes").value} --fps ${$("proFps").value} --lut ${$("proLut").value} --duck ${$("proDuck").value}` : "";
+      const cloneFlag = (isPro && voice === "voice-clone") ? ` --voice-clone "${($("cloneName").value || "my_kh_clone.wav").trim()}" --clone-preset ${$("clonePreset").value}` : "";
+      if (forceEdit || editMode) return `!python recap_khmer_sync.py --edit-only --input "${inp}" --clip-start ${$("clipStart").value || 0} --clip-end ${$("clipEnd").value || 15} --tempo ${tempo} ${gradeFlag}${proFlags} --edit-output "${out}"`;
+      return `!pip -q install -U "av<14" "faster-whisper>=1.1.0" && python recap_khmer_sync.py --input "${inp}" --output "${out}" --source-lang zh --source-mode whisper --batch-ms 600000 --voice ${voice} --voice-rate "${rate}" --tempo ${tempo} ${gradeFlag}${burnFlag}${proFlags}${cloneFlag}`;
+    }
+
+    function draw() { $("cmd").textContent = buildCmd(false); }
+    ["inp","out","voiceRate","cloneName","clonePreset","clipStart","clipEnd","tempo","photoGrade","burnSubs"].forEach((id) => $(id).addEventListener("input", draw));
+
+    $("btnExportVideo").onclick = async () => {
+      const srcVid = $("vidPreview");
+      if (!srcVid.src) { $("msg").textContent = "សូមជ្រើសវីដេអូជាមុន។"; return; }
+      if (!srcVid.captureStream || typeof MediaRecorder === "undefined") { $("msg").textContent = "Browser មិនគាំទ្រ Export ផ្ទាល់។"; return; }
+      const start = Math.max(0, Number($("clipStart").value || 0));
+      const dur = Math.min(isPro ? 60 : 15, Math.max(1, Number($("clipEnd").value || start + 10) - start));
+      srcVid.currentTime = start; await new Promise((r) => (srcVid.onseeked = r));
+      const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus") ? "video/webm;codecs=vp8,opus" : "";
+      const rec = new MediaRecorder(srcVid.captureStream(), mime ? { mimeType: mime } : undefined);
+      const chunks = [];
+      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      rec.onstop = () => {
+        const blob = new Blob(chunks, { type: rec.mimeType || "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const outVid = $("vidExported"); outVid.src = url; outVid.style.display = "block";
+        const dl = $("dlExportVideo"); dl.href = url; dl.download = ($("out").value || "exported_clip").replace(/\.\w+$/, "") + ".webm"; dl.style.display = "inline-flex";
+        $("msg").textContent = `Export រួច (${isPro ? "PRO" : "FREE"} ${dur}s)!`;
+      };
+      rec.start(); srcVid.play(); setTimeout(() => { srcVid.pause(); rec.stop(); }, dur * 1000);
+    };
+
+    $("btnGlossaryOnly").onclick = () => { $("khSubtitle").value = applyGlossaryText($("khSubtitle").value, getGlossary()); };
+    $("btnSyncFromSrc").onclick = () => {
+      const s = $("srcCaption").value.trim().split(/\n\s*\n/);
+      const k = $("khSubtitle").value.trim().split(/\n\s*\n/);
+      $("khSubtitle").value = s.map((sb, i) => `${i + 1}\n${(sb.split("\n")[1] || "00:00:01,000 --> 00:00:04,000")}\n${((k[i] || "").split("\n").slice(2).join("\n") || sb.split("\n").slice(2).join("\n"))}`).join("\n\n");
+    };
+    $("btnAddCue").onclick = () => {
+      const blocks = $("khSubtitle").value.trim().split(/\n\s*\n/).filter(Boolean);
+      const n = blocks.length + 1, s = String((n - 1) * 4 + 1).padStart(2, "0"), e = String((n - 1) * 4 + 4).padStart(2, "0");
+      blocks.push(`${n}\n00:00:${s},000 --> 00:00:${e},500\nអត្ថបទសម្រាយថ្មី...`);
+      $("khSubtitle").value = blocks.join("\n\n");
+    };
+
+    $("btnTranslate").onclick = async () => {
+      const g = getGlossary(), raw = $("srcCaption").value, key = ($("geminiKey").value || "").trim();
+      if (!key) { $("khSubtitle").value = applyGlossaryText(raw, g); return; }
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: `បកប្រែ SRT ជាភាសាខ្មែរ ប្រើ Glossary ${JSON.stringify(g)}:\n\n${raw}` }] }] })
+        });
+        const data = await res.json();
+        const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        $("khSubtitle").value = applyGlossaryText(txt.replace(/^```[a-z]*\n|```$/g, "").trim(), g);
+      } catch { $("khSubtitle").value = applyGlossaryText(raw, g); }
+    };
+
+    function speakKh(role) {
+      if (role === "clone" && !requirePro("Voice Clone Preview")) return;
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const lines = $("khSubtitle").value.split("\n").filter((l) => !l.includes("-->") && !/^\d+$/.test(l.trim())).join(" ");
+      const u = new SpeechSynthesisUtterance(lines);
+      u.lang = "km-KH"; u.rate = Number($("speechRate").value || 1.0);
+      u.pitch = role === "female" ? 1.18 : role === "clone" ? 1.04 : 0.92;
+      window.speechSynthesis.speak(u);
+    }
+    $("speakPiseth").onclick = () => { $("voice").value = "km-KH-PisethNeural"; draw(); speakKh("male"); };
+    $("speakSreymom").onclick = () => { $("voice").value = "km-KH-SreymomNeural"; draw(); speakKh("female"); };
+    $("speakClone").onclick = () => { if (!requirePro("Voice Clone")) return; $("voice").value = "voice-clone"; draw(); speakKh("clone"); };
+    $("stopSpeak").onclick = () => window.speechSynthesis?.cancel();
+
+    async function copyCmd(txt, label) { try { await navigator.clipboard.writeText(txt); $("msg").textContent = label; } catch { $("msg").textContent = "ចម្លងពីប្រអប់ Command។"; } }
+    $("copyFix").onclick = () => { editMode = false; $("editBox").classList.remove("open"); draw(); copyCmd(buildCmd(false), "ចម្លង Fix av<14 + Run រួច!"); };
+    $("copyEdit").onclick = () => copyCmd(buildCmd(true), "ចម្លង Edit Command រួច!");
+
+    function saveFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+    }
+    $("dlSourceSrt").onclick = () => saveFile("caption_src.srt", $("srcCaption").value, "text/plain;charset=utf-8");
+    $("dlKhSrt").onclick = () => saveFile("subs_kh.srt", $("khSubtitle").value, "text/plain;charset=utf-8");
+    $("dlSpo").onclick = () => saveFile("recap_spo.json", JSON.stringify({
+      studio: $("adminBrand").value, plan: isPro ? "PRO" : "FREE", support: $("adminSupport").value,
+      input: safe($("inp").value), output: $("out").value, voice: $("voice").value,
+      voice_clone: { enabled: isPro && $("voice").value === "voice-clone", file: $("cloneName").value, preset: $("clonePreset").value, preview_head: cloneDataUrl },
+      pro_edit: isPro ? { res: $("proRes").value, fps: $("proFps").value, lut: $("proLut").value, duck: $("proDuck").value } : null,
+      glossary: getGlossary(), command: buildCmd(editMode), caption_src: $("srcCaption").value, subtitle_kh: $("khSubtitle").value
+    }, null, 2), "application/json;charset=utf-8");
+
+    $("btnBackupAll").onclick = () => saveFile("studio_admin_backup.json", JSON.stringify({
+      brand: $("adminBrand").value, support: $("adminSupport").value, price: $("adminPrice").value,
+      issuedKeys, isPro, glossary: getGlossary(), subtitle_kh: $("khSubtitle").value
+    }, null, 2), "application/json;charset=utf-8");
+
+    const deployManifest = () => ({
+      app: $("adminBrand").value, entry: "index.html",
+      targets: ["GitHub Pages", "Cloudflare Pages", "Render Static Site"],
+      support_telegram: $("adminSupport").value,
+      payment_methods: ["Bakong KHQR", "ABA PayWay", "ACLEDA Toanchet Pay"],
+      license_verify_endpoint: ($("verifyUrl").value || "/verify-license").trim(),
+      admin_panel_enabled: true
+    });
+    $("btnCopyDeploy").onclick = () => copyCmd(JSON.stringify(deployManifest(), null, 2), "ចម្លង Deploy Checklist រួច!");
+    $("btnDlDeploy").onclick = () => saveFile("deploy_manifest.json", JSON.stringify(deployManifest(), null, 2), "application/json;charset=utf-8");
+
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) { $("licenseInput").value = saved; isPro = true; }
+    syncProUI();
+  </script>
+</body>
+</html>
